@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Blossom Confeitaria</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: url("background.png") no-repeat center center fixed;
+      background-size: cover;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      padding: 1rem;
+    }
+
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      z-index: 0;
+      pointer-events: none;
+    }
+    body::before { width: 400px; height: 400px; background: rgba(147, 197, 253, 0.35); top: -100px; right: -100px; }
+    body::after  { width: 400px; height: 400px; background: rgba(165, 180, 252, 0.35); bottom: -100px; left: -100px; }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(59, 130, 246, 0.08),
+                  0 4px 20px rgba(0,0,0,0.06);
+      width: 100%;
+      max-width: 440px;
+      padding: 48px 40px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-header { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 32px; gap: 16px; }
+
+    .icon-wrapper { width: 80px; height: 80px; border-radius: 50%; background: transparent; display: flex; align-items: center; justify-content: center; }
+    .icon-wrapper img { width: 100%; height: 100%; object-fit: contain; }
+
+    h1 { font-size: 1.6rem; font-weight: 700; color: #0f172a; }
+    .subtitle { font-size: 0.875rem; color: #64748b; }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+    label { font-size: 0.875rem; font-weight: 500; color: #334155; }
+    input { width: 100%; height: 48px; padding: 0 16px; border: 1.5px solid #e2e8f0; border-radius: 14px; background: #f8fafc; font-size: 0.9rem; outline: none; transition: all 0.2s ease; }
+    input:focus { border-color: #3b82f6; background: #ffffff; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12); }
+
+    button {
+      width: 100%; height: 48px; margin-top: 10px;
+      border: none; border-radius: 14px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: white; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease;
+    }
+    button:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(37, 99, 235, 0.4); }
+
+    /* Mensagens animadas */
+    .message {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; padding: 40px 0; text-align: center;
+      opacity: 0; transform: translateY(-10px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      position: relative;
+    }
+    .message.show { opacity: 1; transform: translateY(0); }
+
+    .footer-text { text-align: center; font-size: 0.75rem; color: #94a3b8; margin-top: 20px; }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <div class="card-header">
+      <div class="icon-wrapper">
+        <img src="logo.png" alt="Logo">
+      </div>
+      <h1>Cadastro</h1>
+      <p class="subtitle">Preencha seus dados para se cadastrar</p>
+    </div>
+
+    <form id="registerForm" method="POST" action="salvar.php">
+      <div class="form-group">
+        <label for="full_name">Nome Completo</label>
+        <input type="text" id="full_name" name="full_name" required />
+      </div>
+      <div class="form-group">
+        <label for="whatsapp">Número de WhatsApp</label>
+        <input type="tel" id="whatsapp" name="whatsapp" placeholder="(00) 00000-0000" required />
+      </div>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" placeholder="seu@email.com" required />
+      </div>
+      <button type="submit">Cadastrar</button>
+    </form>
+
+    <div class="message" id="successMsg">
+      <h2 id="successText">Cadastro realizado!</h2>
+      <p>Seus dados foram salvos com sucesso.</p>
+    </div>
+
+    <div class="message" id="errorMsg">
+      <h2>Email já cadastrado!</h2>
+      <p>Use outro email para se cadastrar.</p>
+    </div>
+
+    <p class="footer-text">Seus dados estão protegidos e seguros.</p>
+  </div>
+
+  <!-- JAVASCRIPT AJAX -->
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const form = this;
+      const formData = new FormData(form);
+      const successMsg = document.getElementById("successMsg");
+      const successText = document.getElementById("successText");
+      const errorMsg = document.getElementById("errorMsg");
+
+      // Formata WhatsApp
+      let whatsapp = formData.get('whatsapp').replace(/\D/g,'');
+      if(whatsapp.length === 11){
+        whatsapp = whatsapp.replace(/^(\d{2})(\d{5})(\d{4})$/,"($1) $2-$3");
+        formData.set('whatsapp', whatsapp);
+      }
+
+      fetch('salvar.php', { method: 'POST', body: formData })
+        .then(response => response.text())
+        .then(data => {
+          if(data === "duplicado"){
+            form.style.display = "block";
+            errorMsg.classList.add("show");
+            successMsg.classList.remove("show");
+
+            setTimeout(() => errorMsg.classList.remove("show"), 4000);
+          }
+
+          if(data === "sucesso"){
+            form.style.display = "none";
+            errorMsg.classList.remove("show");
+            successText.textContent = `Cadastro realizado, ${formData.get('full_name')}!`;
+            successMsg.classList.add("show");
+
+            setTimeout(() => {
+              successMsg.classList.remove("show");
+              form.style.display = "block";
+              form.reset();
+            }, 4000);
+          }
+        });
+    });
+  </script>
+</body>
+</html>
