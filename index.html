@@ -89,7 +89,7 @@
       <p class="subtitle">Preencha seus dados para se cadastrar</p>
     </div>
 
-    <form id="registerForm" method="POST" action="salvar.php">
+    <form id="registerForm" method="POST">
       <div class="form-group">
         <label for="full_name">Nome Completo</label>
         <input type="text" id="full_name" name="full_name" required />
@@ -111,8 +111,8 @@
     </div>
 
     <div class="message" id="errorMsg">
-      <h2>Email já cadastrado!</h2>
-      <p>Use outro email para se cadastrar.</p>
+      <h2 id="errorTitle">Email já cadastrado!</h2>
+      <p id="errorText">Use outro email para se cadastrar.</p>
     </div>
 
     <p class="footer-text">Seus dados estão protegidos e seguros.</p>
@@ -128,6 +128,16 @@
       const successMsg = document.getElementById("successMsg");
       const successText = document.getElementById("successText");
       const errorMsg = document.getElementById("errorMsg");
+      const errorTitle = document.getElementById("errorTitle");
+      const errorText = document.getElementById("errorText");
+
+      const showError = (title, text) => {
+        errorTitle.textContent = title;
+        errorText.textContent = text;
+        errorMsg.classList.add("show");
+        successMsg.classList.remove("show");
+        setTimeout(() => errorMsg.classList.remove("show"), 4000);
+      };
 
       // Formata WhatsApp
       let whatsapp = formData.get('whatsapp').replace(/\D/g,'');
@@ -136,18 +146,16 @@
         formData.set('whatsapp', whatsapp);
       }
 
-      fetch('salvar.php', { method: 'POST', body: formData })
-        .then(response => response.text())
+      fetch('/.netlify/functions/salvar-cadastro', { method: 'POST', body: formData })
+        .then(response => response.json())
         .then(data => {
-          if(data === "duplicado"){
+          if(data.status === "duplicado"){
             form.style.display = "block";
-            errorMsg.classList.add("show");
-            successMsg.classList.remove("show");
-
-            setTimeout(() => errorMsg.classList.remove("show"), 4000);
+            showError("Email já cadastrado!", "Use outro email para se cadastrar.");
+            return;
           }
 
-          if(data === "sucesso"){
+          if(data.status === "sucesso"){
             form.style.display = "none";
             errorMsg.classList.remove("show");
             successText.textContent = `Cadastro realizado, ${formData.get('full_name')}!`;
@@ -158,7 +166,13 @@
               form.style.display = "block";
               form.reset();
             }, 4000);
+            return;
           }
+
+          showError("Erro", "erro não foi possível completar esta ação");
+        })
+        .catch(() => {
+          showError("Erro", "erro não foi possível completar esta ação");
         });
     });
   </script>
